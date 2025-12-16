@@ -7,8 +7,8 @@
 // Graph - Using a list of adjacency lists representation
 //
 
-// Student Name :
-// Student Number :
+// Student Name : Bohdan Popov
+// Student Number : 121169
 // Student Name :
 // Student Number :
 
@@ -262,13 +262,48 @@ Graph* GraphGetSubgraph(const Graph* g, IndicesSet* vertSet) {
   // The "empty" subgraph
   Graph* new = GraphCreateEmpty(g->indicesRange, g->isDigraph, g->isWeighted);
 
-  //
-  // TO BE COMPLETED
-  //
+  // adding vertices from given vertSet to new subgraph
+  int v = IndicesSetGetFirstElem(vertSet);
+  while(v != -1){ // when exist the first elem of vertSet 
+    GraphAddVertex(new, (unsigned int)v); // add vertex to the empty graph
+    v = IndicesSetGetNextElem(vertSet); //get the next vertex from vertSet 
+  }
 
-  GraphCheckInvariants(new);
+  List* vertices = g->verticesList; // creating a list of vertices from input graph
+  ListMoveToHead(vertices); // move pointer to the first vertex
 
-  return new;
+  for(unsigned int i=0; i<g->numVertices; i++){ // loop to take each vertices from given graph
+    struct _Vertex* u = ListGetCurrentItem(vertices); // taking the current vertex from vertices 
+
+    if(IndicesSetContains(vertSet, u->id)){ //continue only if vertex u in vertSet
+      List* edges = u->edgesList; // get the list of edges of the vertex
+
+      if(!ListIsEmpty(edges)){ //checks if vertex has edges 
+        ListMoveToHead(edges);//move pointer to the first edge
+        for(int j = 0; j< ListGetSize(edges); j++){ // loop for all edges of the curent vertex
+          struct _Edge* e = ListGetCurrentItem(edges);//take the current edge
+          unsigned int w = e->adjVertex; // initializing of adjacent vertex 
+
+
+          if(IndicesSetContains(vertSet, w)){ //checks if the adjacent vertex is also in vertSet
+            if(g->isDigraph || u->id < w){ // for undirected graphs, add edge only once 
+              if(g->isWeighted){//add edge and weight if the graph is weighted
+                GraphAddWeightedEdge(new, u->id, w, e->weight);// adding of edge and weight
+              }else{
+                GraphAddEdge(new, u->id, w);// or adding just an edge
+              }
+            }
+          }
+          ListMoveToNext(edges);//move to the next edge
+        }
+      }
+    }
+    ListMoveToNext(vertices);//move to the next vertex in original graph 
+  }
+
+  GraphCheckInvariants(new); // checks the graph invariants
+
+  return new; // return the made subgraph
 }
 
 // Graph
@@ -375,13 +410,28 @@ IndicesSet* GraphGetSetVertices(const Graph* g) {
 IndicesSet* GraphGetSetAdjacentsTo(const Graph* g, unsigned int v) {
   assert(IndicesSetContains(g->verticesSet, (uint16_t)v));
 
-  IndicesSet* adjacents_set = IndicesSetCreateEmpty(g->indicesRange);
+  IndicesSet* adjacents_set = IndicesSetCreateEmpty(g->indicesRange); // initializing of empty set for adjacent vertices 
 
-  //
-  // TO BE COMPLETED
-  //
+  struct _Vertex temp_vertex; // initializing of temporary vertex
+  temp_vertex.id = v; // attribute the given vertice in temporary vertex id
+  ListSearch(g->verticesList, &temp_vertex);// search the temporary vertex in input vertices list of the original graph
+  struct _Vertex* vertex = ListGetCurrentItem(g->verticesList); // initializing the current vertex of given verticesList
 
-  return adjacents_set;
+  assert( vertex != NULL);// assertion of vertex 
+
+  List* edges =vertex->edgesList;// initializing the list of edges of current vertex
+  if(!ListIsEmpty(edges)){//checks if vertex has edges 
+    ListMoveToHead(edges);//move pointer to the first edge
+
+    for(int i = 0; i<ListGetSize(edges); i++){//loop for every edge in vertex's edges list
+      struct _Edge* e = ListGetCurrentItem(edges);// get the current edge from the list 
+      IndicesSetAdd(adjacents_set, (uint16_t)e->adjVertex);//add the adjacent vertex to the set
+      ListMoveToNext(edges);//move pointer to the next edge in the listy
+    }
+  }
+
+
+  return adjacents_set; // return the set of its adjacent vertices
 }
 
 //
@@ -395,19 +445,44 @@ IndicesSet* GraphGetSetAdjacentsTo(const Graph* g, unsigned int v) {
 // The weight of a vertex is the sum of the weights of its edges
 // If edges have no weights, the weight of a vertex is its degree
 double* GraphComputeVertexWeights(const Graph* g) {
-  double* weightsArray = malloc(g->indicesRange * sizeof(double));
-  if (weightsArray == NULL) abort();
+
+  assert(!g->isDigraph); // assertion to work only with undirected graphs
+
+  // allocate array to store the weight of  each vertex 
+  double* weightsArray = malloc(g->indicesRange * sizeof(double));  
+  if (weightsArray == NULL) abort(); // check if it is good initialized 
 
   // Fill with -1 to signal no vertex
   for (unsigned int v = 0; v < g->indicesRange; v++) {
     weightsArray[v] = -1.0;
   }
 
-  //
-  // TO BE COMPLETED
-  //
+  List * vertices = g->verticesList; // initializing of the verticesList of given graph
+  ListMoveToHead(vertices);// move pointer to the first vertex
 
-  return weightsArray;
+  for (unsigned int i = 0; i< g->numVertices; i++){// loop of all existing in the graph
+
+    struct _Vertex* v = ListGetCurrentItem(vertices);//get the current vertex
+    double weight = 0.0; // place to store the weight of this vertex 
+
+    //if graph is weighted the weight of vertex is sum of edge weights
+    if(g->isWeighted){
+      List* edges = v->edgesList; // get the list of edges of the vertex
+
+      for(int j = 0; j<ListGetSize(edges); j++){ //loop of all edges of the vertex
+        struct _Edge* e = ListGetCurrentItem(edges);// get the current edge
+        ListMoveToNext(edges);//move pointer to the next edge 
+      }
+    }else{
+      //if graph is unweighted the weight of vertex is its degree
+      weight = (double)v->outDegree;
+    }
+    //store the weight of vertex that mathces the position by id
+    weightsArray[v->id] = weight;
+    ListMoveToNext(vertices);// move pointer to the next vertex
+  }
+
+  return weightsArray; //Returns an array of size g->indicesRange 
 }
 
 //
