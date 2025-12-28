@@ -289,7 +289,7 @@ int IndicesSetGetNextElem(IndicesSet* p) {
 
   // Move to next element, if any
   uint16_t i = p->current_elem + 1;
-  for (; i < p->range; i++) {
+  for (; i < p->range; i++) { //;??
     if (p->set[i]) {
       break;
     }
